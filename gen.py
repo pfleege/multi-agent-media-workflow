@@ -8,6 +8,8 @@ from pathlib import Path
 import requests
 from PIL import Image
 
+from pydantic_ai.messages import FunctionToolCallEvent
+
 def base64_decode(b64: str) -> Image.Image:
     png = base64.b64decode(b64)
     return Image.open(io.BytesIO(png))
@@ -127,3 +129,24 @@ class VideoGenerator:
         mp4 = self.generate_video(prompt, image_path, duration, fps)
         filename = generate_random_filename(prefix="wan", ext="mp4")
         return save_video(mp4, filename)
+
+
+# Print out sequence of events when running agent
+class NamedCallback:
+
+    def __init__(self, agent):
+        self.agent_name = agent.name
+
+    async def print_function_calls(self, ctx, event):
+        if hasattr(event, "__aiter__"):
+            async for sub in event:
+                await self.print_function_calls(ctx, sub)
+            return
+
+        if isinstance(event, FunctionToolCallEvent):
+            tool_name = event.part.tool_name
+            args = event.part.args
+            print(f"TOOL CALL ({self.agent_name}): {tool_name}({args})")
+
+    async def __call__(self, ctx, event):
+        return await self.print_function_calls(ctx, event)
