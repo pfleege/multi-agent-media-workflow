@@ -9,11 +9,20 @@ import requests
 from PIL import Image
 
 from pydantic_ai.messages import FunctionToolCallEvent
+from pydantic_ai import BinaryContent, ToolReturn
 
 def base64_decode(b64: str) -> Image.Image:
     png = base64.b64decode(b64)
     return Image.open(io.BytesIO(png))
 
+def view_image(path: str) -> ToolReturn:
+    """
+    Look at an image. Check the image for correctness before making a video from it.
+    """
+    return ToolReturn(
+        return_value=f"Image {path} is attached",
+        content=[BinaryContent(data=Path(path).read_bytes(), media_type="image/png")],
+    )
 
 def save_image(image: Image.Image, filename: str) -> str:
     path = Path(filename)
